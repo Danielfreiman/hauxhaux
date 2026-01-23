@@ -15,6 +15,13 @@ View your app in AI Studio: https://ai.studio/apps/drive/1om1lx2ocZS1CqGBNBX6uV2
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+2. Set the WooCommerce/WordPress env vars in [.env.local](.env.local):
+   - `WOOCOMMERCE_API_URL`, `WOOCOMMERCE_CONSUMER_KEY`, `WOOCOMMERCE_CONSUMER_SECRET`
+   - `WORDPRESS_API_URL` and optionally `WORDPRESS_JWT_TOKEN`
+   - `NEXT_PUBLIC_IMAGE_DOMAINS` if your media uses a CDN domain
 3. Run the app:
    `npm run dev`
+
+## WordPress Plugin
+
+The REST API CORS/JWT plugin lives at `wordpress-plugin/haux-cors-jwt`. Install it in your WordPress site to enable CORS and token-based auth.

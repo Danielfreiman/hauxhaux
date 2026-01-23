@@ -1,4 +1,4 @@
-import { getGuide, getAllPosts } from "@/lib/api";
+import { getGuide } from "@/lib/api";
 import { Container, Button } from "@/components/ui/design-system";
 import Image from "next/image";
 import { notFound } from "next/navigation";

@@ -1,8 +1,8 @@
 import { getAllProducts, getProduct } from "@/lib/api";
-import { Container, Button, Badge } from "@/components/ui/design-system";
+import { Container, Button } from "@/components/ui/design-system";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { Star, ShieldCheck, Leaf, Truck } from "lucide-react";
+import { Star, Leaf } from "lucide-react";
 import JsonLd from "@/components/seo/JsonLd";
 import { Metadata } from "next";
 
@@ -32,6 +32,9 @@ export default async function ProductPage({ params }: { params: { slug: string }
   if (!product) {
     notFound();
   }
+
+  const primaryImage = product.images[0];
+  const secondaryImages = product.images.slice(1, 3);
 
   // Schema Markup
   const productSchema = {
@@ -64,12 +67,22 @@ export default async function ProductPage({ params }: { params: { slug: string }
             {/* Gallery */}
             <div className="col-span-1 lg:col-span-7 flex flex-col gap-4">
                 <div className="w-full aspect-[4/3] rounded-xl bg-gray-100 overflow-hidden relative">
-                     <Image src={product.images[0]} alt={product.name} fill className="object-cover" priority />
+                     {primaryImage ? (
+                        <Image src={primaryImage} alt={product.name} fill className="object-cover" priority />
+                     ) : (
+                        <div className="absolute inset-0 bg-[#eaf3e8]" />
+                     )}
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                     {/* Placeholders for secondary images */}
-                     <div className="aspect-square bg-gray-100 rounded-xl"></div>
-                     <div className="aspect-square bg-gray-100 rounded-xl"></div>
+                     {secondaryImages.map((image) => (
+                        <div key={image} className="aspect-square bg-gray-100 rounded-xl overflow-hidden relative">
+                            <Image src={image} alt={product.name} fill className="object-cover" />
+                        </div>
+                     ))}
+                     {secondaryImages.length < 2 &&
+                        Array.from({ length: 2 - secondaryImages.length }).map((_, index) => (
+                            <div key={`placeholder-${index}`} className="aspect-square bg-gray-100 rounded-xl"></div>
+                        ))}
                 </div>
             </div>
 

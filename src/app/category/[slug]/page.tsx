@@ -2,7 +2,7 @@ import { getAllCategories, getCategory } from "@/lib/api";
 import { Container, Button } from "@/components/ui/design-system";
 import Image from "next/image";
 import Link from "next/link";
-import { Star, Filter, Check } from "lucide-react";
+import { Star } from "lucide-react";
 import { Metadata } from "next";
 
 export const revalidate = 21600; // 6 hours
@@ -29,6 +29,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 export default async function CategoryPage({ params }: { params: { slug: string } }) {
   const { category, products } = await getCategory(params.slug);
   const title = category ? category.name : "All Products";
+  const description =
+    category?.description || "Authentic, ethically sourced ceremonial products from the Amazonian tribes.";
 
   return (
     <div className="py-10">
@@ -44,7 +46,7 @@ export default async function CategoryPage({ params }: { params: { slug: string 
             
             <h1 className="text-4xl md:text-5xl font-serif font-bold text-text-main mb-4">{title}</h1>
             <p className="text-gray-600 max-w-2xl text-lg">
-                Authentic, ethically sourced ceremonial snuff from the Amazonian tribes. Used for grounding, focus, and energetic cleansing.
+                {description}
             </p>
         </div>
 
@@ -75,12 +77,16 @@ export default async function CategoryPage({ params }: { params: { slug: string 
                     <Link href={`/product/${product.slug}`}>
                         <div className="relative aspect-[4/5] bg-[#f6f8f6] rounded-xl overflow-hidden mb-4">
                             {product.isNew && <span className="absolute top-3 left-3 bg-primary text-text-main text-[10px] font-bold px-2 py-0.5 rounded uppercase">New</span>}
-                            <Image 
-                                src={product.images[0]} 
-                                alt={product.name} 
-                                fill 
-                                className="object-cover group-hover:scale-105 transition-transform duration-500" 
-                            />
+                            {product.images[0] ? (
+                                <Image 
+                                    src={product.images[0]} 
+                                    alt={product.name} 
+                                    fill 
+                                    className="object-cover group-hover:scale-105 transition-transform duration-500" 
+                                />
+                            ) : (
+                                <div className="absolute inset-0 bg-[#eaf3e8]" />
+                            )}
                         </div>
                         <div className="space-y-1">
                             <div className="flex items-center gap-1">

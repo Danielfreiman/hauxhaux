@@ -1,145 +1,385 @@
 import { Product, Category, Post, Guide } from "@/types";
 
-// --- MOCK DATA ---
+const WC_API_URL = process.env.WOOCOMMERCE_API_URL;
+const WC_CONSUMER_KEY = process.env.WOOCOMMERCE_CONSUMER_KEY;
+const WC_CONSUMER_SECRET = process.env.WOOCOMMERCE_CONSUMER_SECRET;
+const WP_API_URL = process.env.WORDPRESS_API_URL || deriveWpApiUrl(WC_API_URL);
+const WP_JWT_TOKEN = process.env.WORDPRESS_JWT_TOKEN;
 
-const PRODUCTS: Product[] = [
-  {
-    id: "1",
-    slug: "tsunu-rape",
-    name: "Tsunu Rapé",
-    description: "Strong & Grounding. A powerful blend for clarity and alignment.",
-    price: 35.00,
-    rating: 4.9,
-    reviewCount: 124,
-    images: ["https://images.unsplash.com/photo-1615485925763-867862f80d56?auto=format&fit=crop&q=80&w=800"],
-    category: "rape-snuff",
-    isBestseller: true,
-    attributes: { strength: "Strong", origin: "Yawanawa Tribe", weight: ["10g", "20g"] }
-  },
-  {
-    id: "2",
-    slug: "bamboo-kuripe",
-    name: "Bamboo Kuripe",
-    description: "Classic Self-Applicator. Handcrafted from treated bamboo.",
-    price: 24.00,
-    rating: 5.0,
-    reviewCount: 89,
-    images: ["https://images.unsplash.com/photo-1544367563-12123d832d34?auto=format&fit=crop&q=80&w=800"],
-    category: "kuripe-pipes",
-    attributes: { origin: "Handmade" }
-  },
-  {
-    id: "3",
-    slug: "fresh-sananga",
-    name: "Fresh Sananga",
-    description: "Medium Strength. Vision clearing and focus enhancing.",
-    price: 42.00,
-    rating: 4.8,
-    reviewCount: 45,
-    images: ["https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=800"],
-    category: "sananga",
-    attributes: { strength: "Medium" }
-  },
-  {
-    id: "4",
-    slug: "yawanawa-forca",
-    name: "Yawanawa Força",
-    description: "A powerful and feminine blend from the Yawanawa tribe. Known for its clearing properties and ability to center the mind.",
-    price: 45.00,
-    rating: 4.9,
-    reviewCount: 42,
-    images: ["https://images.unsplash.com/photo-1611080541599-8c6dbde6edb8?auto=format&fit=crop&q=80&w=800"],
-    category: "rape-snuff",
-    isNew: true,
-    attributes: { strength: "Very Strong", origin: "Yawanawa", weight: ["10g", "20g"] }
-  }
-];
+const PER_PAGE = 100;
+const MAX_PAGES = 50;
 
-const CATEGORIES: Category[] = [
-  { id: "1", slug: "rape-snuff", name: "Rapé Snuff", description: "Sacred medicinal snuff", image: "https://images.unsplash.com/photo-1615485925763-867862f80d56?auto=format&fit=crop&q=80&w=600" },
-  { id: "2", slug: "kuripe-pipes", name: "Kuripe Pipes", description: "Self-application pipes", image: "https://images.unsplash.com/photo-1544367563-12123d832d34?auto=format&fit=crop&q=80&w=600" },
-  { id: "3", slug: "sananga", name: "Sananga", description: "Sacred eye drops", image: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=600" },
-  { id: "4", slug: "incense", name: "Incense", description: "Ceremonial incense", image: "https://images.unsplash.com/photo-1602167980888-067643e9365a?auto=format&fit=crop&q=80&w=600" },
-];
-
-const POSTS: Post[] = [
-  {
-    id: "1",
-    slug: "sourcing-sustainably",
-    title: "Sourcing Sustainably: Partnership with the Yawanawa Tribe",
-    excerpt: "We travel deep into the Amazon to meet with our partners and ensure fair trade practices.",
-    content: "<p>Full article content here...</p>",
-    coverImage: "https://images.unsplash.com/photo-1596395819057-d37f374e2d35?auto=format&fit=crop&q=80&w=800",
-    date: "May 12, 2023",
-    readTime: "5 min read",
-    category: "Sustainability",
-    author: { name: "Haux Team" }
-  },
-  {
-    id: "2",
-    slug: "understanding-sananga",
-    title: "Understanding Sananga: Uses and Benefits",
-    excerpt: "Known as lightning in the eyes, Sananga is used for spiritual insight.",
-    content: "<p>Full article content here...</p>",
-    coverImage: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=800",
-    date: "June 04, 2023",
-    readTime: "4 min read",
-    category: "Ingredients",
-    author: { name: "Haux Team" }
-  }
-];
-
-const GUIDE: Guide = {
-    id: "1",
-    slug: "what-is-rape",
-    title: "The Sacred Breath: Understanding Rapé",
-    description: "A comprehensive guide to the history, sacred ingredients, traditional application, and safe conscious use of Amazonian snuff.",
-    coverImage: "https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&q=80&w=1200",
-    content: "Intro content...",
-    sections: [
-        { id: "history", title: "History & Origins", content: "Rapé (pronounced ha-peh) is a sacred shamanic snuff..." },
-        { id: "ingredients", title: "The Ingredients", content: "The base of most Rapé blends is Nicotiana rustica..." },
-        { id: "ritual", title: "Ritual & Application", content: "Rapé is traditionally administered through a bamboo or bone pipe..." },
-        { id: "safety", title: "Conscious Use", content: "Rapé is a medicine, not a recreational substance..." },
-    ]
+type WooImage = {
+  src?: string;
 };
 
-// --- API METHODS ---
+type WooCategory = {
+  id: number;
+  slug: string;
+  name: string;
+  description?: string;
+  image?: WooImage | null;
+};
+
+type WooAttribute = {
+  name?: string;
+  options?: string[];
+};
+
+type WooProduct = {
+  id: number;
+  slug: string;
+  name: string;
+  description?: string;
+  short_description?: string;
+  price?: string;
+  regular_price?: string;
+  average_rating?: string;
+  rating_count?: number;
+  images?: WooImage[];
+  categories?: { id: number; slug: string; name: string }[];
+  featured?: boolean;
+  attributes?: WooAttribute[];
+};
+
+type WpPost = {
+  id: number;
+  slug: string;
+  title?: { rendered?: string };
+  excerpt?: { rendered?: string };
+  content?: { rendered?: string };
+  date?: string;
+  _embedded?: {
+    author?: { name?: string }[];
+    "wp:featuredmedia"?: { source_url?: string }[];
+    "wp:term"?: Array<{ taxonomy?: string; name?: string }[]>;
+  };
+};
+
+function normalizeBaseUrl(url?: string) {
+  return url ? url.replace(/\/+$/, "") : "";
+}
+
+function deriveWpApiUrl(wcApiUrl?: string) {
+  if (!wcApiUrl) return "";
+  return wcApiUrl.replace(/\/wp-json\/wc\/v\d+\/?$/, "/wp-json/wp/v2");
+}
+
+function buildUrl(baseUrl: string, path: string, params?: Record<string, string | number | boolean | undefined>) {
+  const url = new URL(`${normalizeBaseUrl(baseUrl)}/${path.replace(/^\//, "")}`);
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") {
+        url.searchParams.set(key, String(value));
+      }
+    });
+  }
+  return url.toString();
+}
+
+function getWooConfig() {
+  if (!WC_API_URL) {
+    throw new Error("Missing WOOCOMMERCE_API_URL.");
+  }
+  if (!WC_CONSUMER_KEY || !WC_CONSUMER_SECRET) {
+    throw new Error("Missing WooCommerce API credentials.");
+  }
+  const auth = Buffer.from(`${WC_CONSUMER_KEY}:${WC_CONSUMER_SECRET}`).toString("base64");
+  return { baseUrl: normalizeBaseUrl(WC_API_URL), auth };
+}
+
+function getWpBaseUrl() {
+  if (!WP_API_URL) {
+    throw new Error("Missing WORDPRESS_API_URL.");
+  }
+  return normalizeBaseUrl(WP_API_URL);
+}
+
+async function fetchWoo<T>(
+  path: string,
+  params?: Record<string, string | number | boolean | undefined>
+): Promise<T> {
+  const { baseUrl, auth } = getWooConfig();
+  const url = buildUrl(baseUrl, path, params);
+  const response = await fetch(url, {
+    headers: {
+      Authorization: `Basic ${auth}`,
+    },
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`WooCommerce API error (${response.status}): ${body}`);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+async function fetchAllWoo<T>(
+  path: string,
+  params?: Record<string, string | number | boolean | undefined>
+): Promise<T[]> {
+  const items: T[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const batch = await fetchWoo<T[]>(path, { ...params, per_page: PER_PAGE, page });
+    items.push(...batch);
+    if (batch.length < PER_PAGE) break;
+  }
+  return items;
+}
+
+async function fetchWp<T>(
+  path: string,
+  params?: Record<string, string | number | boolean | undefined>
+): Promise<T> {
+  const baseUrl = getWpBaseUrl();
+  const url = buildUrl(baseUrl, path, params);
+  const headers: Record<string, string> = {};
+
+  if (WP_JWT_TOKEN) {
+    headers.Authorization = `Bearer ${WP_JWT_TOKEN}`;
+  }
+
+  const response = await fetch(url, { headers });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`WordPress API error (${response.status}): ${body}`);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+async function fetchAllWp<T>(
+  path: string,
+  params?: Record<string, string | number | boolean | undefined>
+): Promise<T[]> {
+  const items: T[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const batch = await fetchWp<T[]>(path, { ...params, per_page: PER_PAGE, page });
+    items.push(...batch);
+    if (batch.length < PER_PAGE) break;
+  }
+  return items;
+}
+
+function stripHtml(input: string) {
+  return input.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function decodeHtmlEntities(input: string) {
+  return input
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&#8217;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+function cleanText(input?: string) {
+  return decodeHtmlEntities(stripHtml(input || ""));
+}
+
+function parsePrice(...values: Array<string | undefined>) {
+  for (const value of values) {
+    if (!value) continue;
+    const parsed = Number.parseFloat(value);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return 0;
+}
+
+function getAttributeValue(attributes: WooAttribute[] | undefined, name: string) {
+  const match = attributes?.find((attr) => attr.name?.toLowerCase() === name.toLowerCase());
+  return match?.options?.[0];
+}
+
+function getAttributeValues(attributes: WooAttribute[] | undefined, name: string) {
+  const match = attributes?.find((attr) => attr.name?.toLowerCase() === name.toLowerCase());
+  return match?.options?.length ? match.options : undefined;
+}
+
+function normalizeProduct(product: WooProduct): Product {
+  const images = (product.images || []).map((img) => img.src).filter(Boolean) as string[];
+  const categorySlug = product.categories?.[0]?.slug || "";
+  const attributes: Product["attributes"] = {
+    strength: getAttributeValue(product.attributes, "strength"),
+    origin: getAttributeValue(product.attributes, "origin"),
+    weight: getAttributeValues(product.attributes, "weight"),
+  };
+
+  return {
+    id: String(product.id),
+    slug: product.slug,
+    name: product.name,
+    description: cleanText(product.short_description || product.description),
+    price: parsePrice(product.price, product.regular_price),
+    rating: Number.parseFloat(product.average_rating || "0"),
+    reviewCount: product.rating_count || 0,
+    images,
+    category: categorySlug,
+    isBestseller: Boolean(product.featured),
+    attributes: Object.values(attributes).some(Boolean) ? attributes : undefined,
+  };
+}
+
+function normalizeCategory(category: WooCategory): Category {
+  return {
+    id: String(category.id),
+    slug: category.slug,
+    name: category.name,
+    description: cleanText(category.description),
+    image: category.image?.src || "",
+  };
+}
+
+function estimateReadTime(html: string) {
+  const words = stripHtml(html).split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.ceil(words / 200));
+  return `${minutes} min read`;
+}
+
+function formatDate(iso?: string) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+
+function extractPostCategory(embedded: WpPost["_embedded"]) {
+  const terms = embedded?.["wp:term"] || [];
+  for (const group of terms) {
+    const category = group?.find((term) => term.taxonomy === "category");
+    if (category?.name) return category.name;
+  }
+  return "Updates";
+}
+
+function normalizePost(post: WpPost): Post {
+  const contentHtml = post.content?.rendered || "";
+  const title = cleanText(post.title?.rendered);
+  const excerpt = cleanText(post.excerpt?.rendered) || cleanText(contentHtml).slice(0, 160);
+  const coverImage = post._embedded?.["wp:featuredmedia"]?.[0]?.source_url || "";
+  const authorName = post._embedded?.author?.[0]?.name || "Haux Team";
+  const categoryName = extractPostCategory(post._embedded);
+
+  return {
+    id: String(post.id),
+    slug: post.slug,
+    title,
+    excerpt,
+    content: contentHtml,
+    coverImage,
+    date: formatDate(post.date),
+    readTime: estimateReadTime(contentHtml),
+    category: categoryName,
+    author: {
+      name: authorName,
+    },
+  };
+}
 
 export async function getHomeData() {
-    return {
-        featuredProducts: PRODUCTS.filter(p => p.isBestseller),
-        categories: CATEGORIES
-    };
+  const [featuredProducts, categories] = await Promise.all([
+    getFeaturedProducts(),
+    getAllCategories(),
+  ]);
+
+  return {
+    featuredProducts,
+    categories,
+  };
+}
+
+async function getFeaturedProducts() {
+  const products = await fetchWoo<WooProduct[]>("products", {
+    featured: true,
+    status: "publish",
+    per_page: 8,
+  });
+  return products.map(normalizeProduct);
 }
 
 export async function getAllCategories() {
-    return CATEGORIES;
+  const categories = await fetchAllWoo<WooCategory>("products/categories", {
+    hide_empty: true,
+  });
+  return categories.map(normalizeCategory);
 }
 
 export async function getCategory(slug: string) {
-    const category = CATEGORIES.find(c => c.slug === slug);
-    const products = PRODUCTS.filter(p => p.category === slug || slug === "all"); // Simple mock filter
-    return { category, products };
+  if (slug === "all") {
+    const products = await getAllProducts();
+    return { category: null, products };
+  }
+
+  const categories = await fetchWoo<WooCategory[]>("products/categories", { slug });
+  const category = categories[0] ? normalizeCategory(categories[0]) : null;
+  if (!category) {
+    return { category: null, products: [] as Product[] };
+  }
+
+  const products = await fetchAllWoo<WooProduct>("products", {
+    category: categories[0].id,
+    status: "publish",
+  });
+
+  return { category, products: products.map(normalizeProduct) };
 }
 
 export async function getAllProducts() {
-    return PRODUCTS;
+  const products = await fetchAllWoo<WooProduct>("products", { status: "publish" });
+  return products.map(normalizeProduct);
 }
 
 export async function getProduct(slug: string) {
-    return PRODUCTS.find(p => p.slug === slug);
+  const products = await fetchWoo<WooProduct[]>("products", { slug, status: "publish" });
+  return products[0] ? normalizeProduct(products[0]) : null;
 }
 
 export async function getAllPosts() {
-    return POSTS;
+  const posts = await fetchAllWp<WpPost>("posts", {
+    status: "publish",
+    _embed: 1,
+  });
+  return posts.map(normalizePost);
 }
 
 export async function getPost(slug: string) {
-    return POSTS.find(p => p.slug === slug);
+  const posts = await fetchWp<WpPost[]>("posts", {
+    slug,
+    status: "publish",
+    _embed: 1,
+  });
+  return posts[0] ? normalizePost(posts[0]) : null;
 }
 
+const GUIDE: Guide = {
+  id: "1",
+  slug: "what-is-rape",
+  title: "The Sacred Breath: Understanding Rape",
+  description:
+    "A comprehensive guide to the history, sacred ingredients, traditional application, and safe conscious use of Amazonian snuff.",
+  coverImage:
+    "https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&q=80&w=1200",
+  content: "Intro content...",
+  sections: [
+    { id: "history", title: "History & Origins", content: "Rape is a sacred shamanic snuff..." },
+    {
+      id: "ingredients",
+      title: "The Ingredients",
+      content: "The base of most blends is Nicotiana rustica...",
+    },
+    {
+      id: "ritual",
+      title: "Ritual & Application",
+      content: "Traditionally administered through a bamboo or bone pipe...",
+    },
+    { id: "safety", title: "Conscious Use", content: "This is a medicine, not a recreational substance..." },
+  ],
+};
+
 export async function getGuide(slug: string) {
-    if (slug === GUIDE.slug) return GUIDE;
-    return null;
+  if (slug === GUIDE.slug) return GUIDE;
+  return null;
 }

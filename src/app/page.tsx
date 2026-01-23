@@ -4,7 +4,6 @@ import { Container, Button, SectionHeading, Badge } from "@/components/ui/design
 import { getHomeData } from "@/lib/api";
 import { Star, ArrowRight } from "lucide-react";
 import { Product } from "@/types";
-import React from "react";
 
 export const revalidate = 21600; // 6 hours
 
@@ -54,12 +53,16 @@ export default async function Home() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
                 {categories.map((cat) => (
                     <Link key={cat.id} href={`/category/${cat.slug}`} className="group relative overflow-hidden rounded-xl aspect-[3/4]">
-                        <Image 
-                            src={cat.image} 
-                            alt={cat.name} 
-                            fill 
-                            className="object-cover transition-transform duration-700 group-hover:scale-110" 
-                        />
+                        {cat.image ? (
+                            <Image 
+                                src={cat.image} 
+                                alt={cat.name} 
+                                fill 
+                                className="object-cover transition-transform duration-700 group-hover:scale-110" 
+                            />
+                        ) : (
+                            <div className="absolute inset-0 bg-[#f0f4ef]" />
+                        )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80" />
                         <div className="absolute bottom-0 left-0 p-6 w-full">
                             <h3 className="text-white font-serif text-xl font-bold">{cat.name}</h3>
@@ -122,18 +125,24 @@ export default async function Home() {
 }
 
 function ProductCard({ product }: { product: Product }) {
+    const imageSrc = product.images[0];
+
     return (
         <Link href={`/product/${product.slug}`} className="flex flex-col group">
             <div className="relative aspect-square bg-[#f0f4ef] rounded-xl overflow-hidden mb-4">
                 {product.isBestseller && (
                     <span className="absolute top-3 left-3 z-10"><Badge>Bestseller</Badge></span>
                 )}
-                <Image 
-                    src={product.images[0]} 
-                    alt={product.name} 
-                    fill 
-                    className="object-cover group-hover:scale-105 transition-transform duration-500" 
-                />
+                {imageSrc ? (
+                    <Image 
+                        src={imageSrc} 
+                        alt={product.name} 
+                        fill 
+                        className="object-cover group-hover:scale-105 transition-transform duration-500" 
+                    />
+                ) : (
+                    <div className="absolute inset-0 bg-[#eaf3e8]" />
+                )}
             </div>
             <div className="flex justify-between items-start">
                 <div>
