@@ -1,22 +1,20 @@
-# Haux Haux
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+</div>
 
-Este é o repositório do projeto Haux Haux.
+# Run and deploy your AI Studio app
 
-## Descrição
-Adicione aqui uma breve descrição do seu projeto, seus objetivos e funcionalidades principais.
+This contains everything you need to run your app locally.
 
-## Estrutura do Projeto
-- Explique a estrutura de pastas e arquivos, se necessário.
+View your app in AI Studio: https://ai.studio/apps/drive/1om1lx2ocZS1CqGBNBX6uV2W1yT2sYRPc
 
-## Como usar
-1. Clone o repositório:
-   ```bash
-   git clone https://github.com/Danielfreiman/hauxhaux.git
-   ```
-2. Siga as instruções específicas do seu projeto para rodar localmente.
+## Run Locally
 
-## Contribuição
-Sinta-se à vontade para abrir issues ou enviar pull requests.
+**Prerequisites:**  Node.js
 
-## Licença
-Defina a licença do seu projeto aqui.
+
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`
